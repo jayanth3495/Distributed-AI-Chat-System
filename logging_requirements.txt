@@ -1,0 +1,13 @@
+# Structured Logging Requirements
+
+# Core logging package
+python-json-logger>=2.0.0
+
+# Note: The following are already included in FastAPI/general requirements
+# Listed here for reference:
+# - fastapi>=0.95.0  (already in requirements)
+# - sqlalchemy>=2.0.0  (already in requirements)
+# - pydantic>=2.0.0  (already in requirements)
+# - asyncpg>=0.28.0  (already in requirements)
+# - redis>=5.0.0  (already in requirements)
+# - httpx>=0.24.0  (already in requirements)

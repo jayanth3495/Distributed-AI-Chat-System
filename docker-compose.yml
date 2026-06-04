@@ -1,0 +1,213 @@
+version: '3.9'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: ai-chat-postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-ai_chat}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-ai_chat}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ai-chat-network
+    restart: unless-stopped
+
+  # Redis Cache & Streams
+  redis:
+    image: redis:7-alpine
+    container_name: ai-chat-redis
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis_password}
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - ai-chat-network
+    restart: unless-stopped
+
+  # FastAPI Backend
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-chat-backend
+    environment:
+      # App Configuration
+      APP_NAME: ${APP_NAME:-AI Chat Backend}
+      DEBUG: ${DEBUG:-false}
+      
+      # Database
+      DB_DRIVER: ${DB_DRIVER:-postgresql+asyncpg}
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-ai_chat}
+      
+      # Redis
+      REDIS_URL: ${REDIS_URL:-redis://:redis_password@redis:6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redis_password}
+      
+      # JWT & Security
+      JWT_SECRET: ${JWT_SECRET:-your-secret-key-change-in-production}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_EXPIRATION_HOURS: ${JWT_EXPIRATION_HOURS:-24}
+      
+      # CORS & Allowed Origins
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:8000}
+      
+      # AI Provider Configuration
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4}
+      OPENAI_API_BASE: ${OPENAI_API_BASE:-https://api.openai.com/v1}
+      OLLAMA_URL: ${OLLAMA_URL:-http://localhost:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama2}
+      
+      # AI Configuration
+      AI_TEMPERATURE: ${AI_TEMPERATURE:-0.7}
+      AI_MAX_TOKENS: ${AI_MAX_TOKENS:-2000}
+      AI_SYSTEM_PROMPT: ${AI_SYSTEM_PROMPT:-You are a helpful assistant.}
+      AI_RETRY_ATTEMPTS: ${AI_RETRY_ATTEMPTS:-3}
+      AI_RETRY_BACKOFF_BASE: ${AI_RETRY_BACKOFF_BASE:-1.0}
+      AI_RETRY_BACKOFF_MAX: ${AI_RETRY_BACKOFF_MAX:-60.0}
+      
+      # Rate Limiting
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-100}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+      
+      # WebSocket Configuration
+      WEBSOCKET_CONNECTION_TIMEOUT: ${WEBSOCKET_CONNECTION_TIMEOUT:-300}
+      MAX_WEBSOCKET_MESSAGE_SIZE: ${MAX_WEBSOCKET_MESSAGE_SIZE:-65536}
+      
+      # Circuit Breaker
+      CIRCUIT_BREAKER_FAILURE_THRESHOLD: ${CIRCUIT_BREAKER_FAILURE_THRESHOLD:-5}
+      CIRCUIT_BREAKER_RECOVERY_TIMEOUT_SECONDS: ${CIRCUIT_BREAKER_RECOVERY_TIMEOUT_SECONDS:-60}
+      CIRCUIT_BREAKER_MIN_CALLS: ${CIRCUIT_BREAKER_MIN_CALLS:-3}
+      
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./app:/app/app
+      - ./migrations:/app/migrations
+    networks:
+      - ai-chat-network
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  # AI Worker Service
+  ai-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+      args:
+        PYTHON_VERSION: "3.11"
+    container_name: ai-chat-worker
+    environment:
+      # Database
+      DB_DRIVER: ${DB_DRIVER:-postgresql+asyncpg}
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-ai_chat}
+      
+      # Redis
+      REDIS_URL: ${REDIS_URL:-redis://:redis_password@redis:6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redis_password}
+      
+      # AI Provider Configuration
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4}
+      OPENAI_API_BASE: ${OPENAI_API_BASE:-https://api.openai.com/v1}
+      OLLAMA_URL: ${OLLAMA_URL:-http://localhost:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama2}
+      
+      # AI Configuration
+      AI_TEMPERATURE: ${AI_TEMPERATURE:-0.7}
+      AI_MAX_TOKENS: ${AI_MAX_TOKENS:-2000}
+      AI_RETRY_ATTEMPTS: ${AI_RETRY_ATTEMPTS:-3}
+      
+      # Worker Configuration
+      WORKER_CONSUMER_GROUP: ${WORKER_CONSUMER_GROUP:-workers}
+      WORKER_CONSUMER_NAME: ${WORKER_CONSUMER_NAME:-worker-1}
+      WORKER_POLL_INTERVAL_MS: ${WORKER_POLL_INTERVAL_MS:-1000}
+      
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    volumes:
+      - ./app:/app/app
+      - ./migrations:/app/migrations
+    networks:
+      - ai-chat-network
+    command: python -m app.workers.main
+    restart: unless-stopped
+
+  # Optional: Ollama for local AI (uncomment if using local LLMs)
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: ai-chat-ollama
+  #   ports:
+  #     - "11434:11434"
+  #   volumes:
+  #     - ollama_data:/root/.ollama
+  #   environment:
+  #     - OLLAMA_HOST=0.0.0.0:11434
+  #   networks:
+  #     - ai-chat-network
+  #   restart: unless-stopped
+
+networks:
+  ai-chat-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  # ollama_data:
+  #   driver: local

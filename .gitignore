@@ -1,0 +1,280 @@
+# ============================================================================
+# .gitignore - Distributed AI Chat System
+# ============================================================================
+# This file specifies which files Git should NOT track
+# Patterns are matched against file names in a case-sensitive manner
+
+# ============================================================================
+# Environment Configuration Files
+# ============================================================================
+# Never commit environment files containing sensitive credentials
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+.env.*.local
+
+# ============================================================================
+# Python - Compiled Files & Bytecode
+# ============================================================================
+# Python cache directories
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Compiled Python files
+*.so
+
+# Distribution / packaging
+*.egg
+*.egg-info/
+.eggs/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ============================================================================
+# Virtual Environments
+# ============================================================================
+# Python virtual environments should not be committed
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# ============================================================================
+# IDE & Editor Configuration
+# ============================================================================
+# VS Code
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.vim
+.vim/
+
+# Visual Studio
+.vs/
+*.sln
+*.vcxproj
+
+# ============================================================================
+# Jupyter Notebook
+# ============================================================================
+# Jupyter checkpoint files
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# ============================================================================
+# Logs
+# ============================================================================
+# Application logs
+*.log
+*.log.*
+logs/
+log/
+
+# Pip logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ============================================================================
+# Database Files
+# ============================================================================
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# PostgreSQL
+*.pgdump
+
+# ============================================================================
+# Operating System Files
+# ============================================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+thumbs.db
+Desktop.ini
+ehthumbs.db
+
+# Linux
+.directory
+
+# ============================================================================
+# Temporary Files
+# ============================================================================
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+*~
+.#*
+
+# ============================================================================
+# Cache & Build Artifacts
+# ============================================================================
+.cache/
+.pytest_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+
+# Node modules (if using frontend)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# ============================================================================
+# Model Checkpoints & ML Artifacts
+# ============================================================================
+# Machine learning model files
+*.pth
+*.pt
+*.ckpt
+*.h5
+*.pkl
+*.pickle
+models/
+checkpoints/
+
+# ============================================================================
+# Secrets & Credentials
+# ============================================================================
+# Sensitive files containing credentials
+secrets.json
+credentials.json
+.aws/credentials
+.aws/config
+.ssh/
+*.pem
+*.key
+*.pfx
+*.p12
+
+# ============================================================================
+# Docker
+# ============================================================================
+# Docker build context (but keep docker-compose.yml)
+docker-compose.override.yml
+
+# ============================================================================
+# Testing
+# ============================================================================
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.cover
+.hypothesis/
+test-results/
+
+# ============================================================================
+# Documentation Build Files
+# ============================================================================
+docs/_build/
+site/
+
+# ============================================================================
+# Distribution / Packaging (for library releases)
+# ============================================================================
+/build
+/develop
+/dist
+/downloads
+/eggs
+/.eggs
+/lib
+/lib64
+/parts
+/sdist
+/var
+/wheels
+
+# ============================================================================
+# Package Lock Files (Optional - uncomment if using lock files)
+# ============================================================================
+# Uncomment these if you want to commit Pipfile.lock or package-lock.json
+# Pipfile.lock
+# package-lock.json
+# poetry.lock
+
+# ============================================================================
+# OS Specific
+# ============================================================================
+# Windows
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.LSOverride
+._*
+.localized
+
+# ============================================================================
+# IDE Specific
+# ============================================================================
+# Sublime Text
+*.sublime-workspace
+*.sublime-project
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# ============================================================================
+# Local Development Overrides
+# ============================================================================
+# Use .gitignore.local for personal ignores (not tracked)
+# Example: echo ".gitignore.local" >> .gitignore
+.gitignore.local
+
+# ============================================================================
+# Misc
+# ============================================================================
+.env.*.local
+config.local.json
+settings.local.py
